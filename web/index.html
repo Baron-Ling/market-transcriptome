@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Market Transcriptome</title>
+<meta name="claude:search" content="A personal research write-up that applies systems biology and bioinformatics methods to 23 years of FTSE 100 prices and 1,455 NASDAQ stocks: an expression atlas, a co-expression network, Waddington landscapes with a bistable feedback model, and a differential expression screen. Readers rotate an interactive 3D figure, scrub a timeline through market crises, and read where each method works and where it breaks. It looks like a journal article with a dark interactive figure.">
+<meta name="description" content="A personal project by Baron Ling: systems biology and bioinformatics methods applied to 23 years of FTSE 100 prices and a 1,455-stock NASDAQ screen, with an honest account of where the methods work and where they break.">
+<meta property="og:title" content="Reading the stock market like a transcriptome">
+<meta property="og:description" content="Expression atlases, co-expression modules, Waddington landscapes and differential expression, applied to market data. A personal project by Baron Ling.">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#ffffff,#121416);--text:light-dark(#17191b,#e6e9eb);--sub:light-dark(#4d555b,#a9b2b8);--rule:light-dark(#d9dde0,#2c3237);--shade:light-dark(#f3f4f5,#1a1d20);--red:light-dark(#b4232b,#ef6b6f);--blue:light-dark(#1f5fae,#6aa8ee);--nullc:light-dark(#b9c0c5,#4a535a);
+--ink:#e6eaed;--mute:#9aa6ae;--faint:#66737c;--line:#2a3136;--up:#eb6263;--down:#338ced}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--text)}
+body{font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.12;margin:0}
+.ui,button,figcaption,table,.lab,#panel,#tl,#tip,#tabs,.meta{font-family:"IBM Plex Sans",system-ui,sans-serif}
+.col{width:min(660px,100% - 40px);margin-inline:auto}
+.wide{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+section{padding-block:clamp(18px,2.6vw,32px)}
+h2{font-size:clamp(25px,2.6vw,31px);margin-bottom:14px}
+h3{font-size:20px;margin:26px 0 6px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:clamp(36px,6vw,72px);padding-bottom:12px}
+header .meta{font-size:15px;color:var(--sub);margin-bottom:18px}
+header h1{font-size:clamp(32px,4.4vw,46px);margin-bottom:14px}
+header .deck{font-size:19px;color:var(--sub);margin:0}
+</style>
+<header class="col">
+  <div class="meta">Baron Ling · Biochemistry, Imperial College London · December 2026</div>
+  <h1>Reading the stock market like a transcriptome</h1>
+  <p class="deck">I applied the systems biology and bioinformatics methods from my degree to 23 years of FTSE 100 prices and a screen of 1,455 NASDAQ stocks. Some transferred well. One of the best known, early warning signals of tipping points, did not.</p>
+</header>
+
+<style>
+figure{margin:0}
+#fig1{padding-block:clamp(20px,3vw,36px)}
+#stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"tabs tabs" "view panel" "tl tl";background:#0f1215;color:var(--ink);border:1px solid #23292d}
+#tabs{grid-area:tabs;display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-inline:8px}
+#tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);padding:12px 12px 10px;min-height:44px;cursor:pointer;font-size:15px}
+#tabs button b{font-weight:600;margin-right:6px;color:var(--faint)}
+#tabs button[aria-selected=true]{color:#fff;border-bottom-color:var(--up)}
+#tabs button[aria-selected=true] b{color:var(--up)}
+#view{grid-area:view;position:relative;height:min(68vh,660px);min-height:460px;touch-action:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;font-size:13px;color:#dfe5e9;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 6px #000;will-change:transform}
+.lab.ev{font-weight:600}.lab.ev::before{content:"";display:inline-block;width:6px;height:6px;background:var(--up);margin-right:6px;vertical-align:1px}
+.lab.ax{color:var(--mute)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;text-align:center;padding:20px}
+#hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--faint);font-family:"IBM Plex Sans",sans-serif}
+#panel{grid-area:panel;border-left:1px solid var(--line);padding:16px 18px;overflow:auto;height:min(68vh,660px);min-height:460px;background:#13171a}
+#panel h2{font-family:"IBM Plex Sans",sans-serif;font-size:18px;font-weight:600;margin:0 0 8px;color:#fff}
+#panel p{font-size:14px;color:#c3ccd2;margin:0 0 10px;line-height:1.5}
+#panel .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:4px 0 12px;border:1px solid var(--line)}
+#panel .seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--mute);font-size:14px;line-height:1.25;padding:8px 8px;min-height:40px;cursor:pointer}
+#panel .seg button:last-child{border-right:0}
+#panel .seg button[aria-pressed=true]{background:#e6eaed;color:#0f1215;font-weight:500}
+#tabs button:focus-visible,#panel button:focus-visible,#play:focus-visible,#scrub:focus-visible{outline:2px solid #84b9f3;outline-offset:-2px}
+.ro{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4px 12px;font-size:14px;margin:6px 0 4px}
+.ro dt{color:var(--mute)}.ro dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.chip{display:inline-block;width:10px;height:10px;margin-right:7px;vertical-align:0}
+.lst{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
+.lst li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid #242a2e}
+.lst li span:last-child{font-variant-numeric:tabular-nums;color:var(--mute)}
+.small{font-size:13px;color:var(--mute)}
+#tl{grid-area:tl;display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:8px 12px}
+#play{flex:none;width:44px;height:44px;border:0;background:#e6eaed;cursor:pointer;display:grid;place-items:center}
+#date{flex:none;width:7.6em;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}
+#track{position:relative;flex:1;height:44px}
+#spark{position:absolute;inset:0;width:100%;height:100%}
+#scrub{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#tip{position:absolute;pointer-events:none;background:#0b0d0f;border:1px solid #3a444b;padding:8px 10px;font-size:13px;line-height:1.45;max-width:260px;display:none;z-index:5;color:var(--ink)}
+#tip b{font-weight:600}
+figcaption{font-size:15px;line-height:1.55;color:var(--sub);margin-top:12px;max-width:900px}
+figcaption b{color:var(--text);font-weight:600}
+@media(max-width:820px){
+  #stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"tabs" "view" "tl" "panel"}
+  #view{height:58vh;min-height:340px}
+  #panel{height:auto;min-height:0;border-left:0;border-top:1px solid var(--line)}
+  #hint,.lab.lane{display:none}
+}
+</style>
+<figure id="fig1" class="wide">
+  <div id="stage" aria-label="Interactive 3D figure">
+    <div id="tabs" role="tablist" aria-label="Figure panels">
+      <button role="tab" id="t-atlas" data-v="atlas" aria-selected="true"><b>a</b>Expression atlas</button>
+      <button role="tab" id="t-network" data-v="network" aria-selected="false"><b>b</b>Co-expression network</button>
+      <button role="tab" id="t-landscape" data-v="landscape" aria-selected="false"><b>c</b>Waddington landscape</button>
+      <button role="tab" id="t-screen" data-v="screen" aria-selected="false"><b>d</b>Differential screen</button>
+    </div>
+    <div id="view">
+      <canvas id="gl" tabindex="0" aria-label="3D view; drag to rotate, scroll to zoom, arrow keys move the timeline"></canvas>
+      <div id="labels"></div>
+      <div id="load">Loading market data…</div>
+      <div id="hint">Drag to rotate · scroll to zoom · hover for values</div>
+    </div>
+    <aside id="panel" aria-live="polite"></aside>
+    <div id="tl">
+      <button id="play" aria-label="Play"><svg width="16" height="16" viewBox="0 0 16 16"><path id="playico" d="M4 2l10 6-10 6z" fill="#0f1215"/></svg></button>
+      <div id="date">2008</div>
+      <div id="track"><svg id="spark" aria-hidden="true"></svg><input id="scrub" type="range" min="0" max="100" step="1" value="0" aria-label="Timeline"></div>
+    </div>
+    <div id="tip"></div>
+  </div>
+  <figcaption><b>Figure 1.</b> The same toolkit applied four ways. <b>a</b>, Expression atlas: 64 FTSE 100 stocks by <span id="nweeks">1,200+</span> weeks, rows ordered by clustering, with the dendrogram and module colours on the left. <b>b</b>, Co-expression network over a trailing six-month window. <b>c</b>, Waddington landscapes, from the data and from a bistable feedback model. <b>d</b>, Differential screen of 1,455 NASDAQ stocks around three events. The timeline under the figure drives panels a to c; the line in it is the mean correlation between stocks.</figcaption>
+</figure>
+
+<section class="col" id="why">
+  <h2>Why I built this</h2>
+  <p>I'm in the final year of a Biochemistry degree at Imperial, specialising in computational and systems biology. In the Integrative Systems Biology module we model gene circuits as differential equations: feedback loops, switches, and how a cell settles into one state rather than another. The vocabulary of market crashes is strikingly similar: feedback, contagion, regime shifts, tipping points.</p>
+  <p>The overlap is more than vocabulary. A matrix of daily returns, stocks by days, has the same shape as a gene expression matrix, genes by timepoints, so every step of a standard RNA-seq workflow can run on it unchanged. Quantitative finance usually recruits from maths and computer science, and I wanted to find out what the toolkit from my own degree adds when it is pointed at markets, and where the analogy stops being useful.</p>
+</section>
+
+<style>
+.res p b{font-weight:600}
+.res h3 .pl{font-family:"IBM Plex Sans",sans-serif;color:var(--red);margin-right:8px}
+</style>
+<section class="col res" id="results">
+  <h2>What I found</h2>
+  <div id="res"></div>
+</section>
+
+<style>
+#fig2{padding-block:8px 28px}
+#ewsplot{width:100%;display:block;font-family:"IBM Plex Sans",sans-serif}
+#ewsplot .t{fill:var(--text)}#ewsplot .s{fill:var(--sub)}#ewsplot .f{fill:var(--sub);opacity:.75}
+#ewsplot .g{stroke:var(--rule)}#ewsplot .n{stroke:var(--nullc)}#ewsplot .o{stroke:var(--text)}#ewsplot .h{stroke:var(--red)}#ewsplot .ht{fill:var(--red)}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--sub);margin-top:8px;font-family:"IBM Plex Sans",sans-serif}
+.key i{display:inline-block;vertical-align:middle;margin-right:6px}
+</style>
+<figure id="fig2" class="wide">
+  <svg id="ewsplot" role="img" aria-label="Trend in each early warning indicator before each event, against its surrogate null distribution"></svg>
+  <div class="key"><span><i style="width:14px;height:12px;background:var(--nullc)"></i>200 phase-randomised surrogates</span><span><i style="width:3px;height:14px;background:var(--text)"></i>Observed trend, Kendall's τ</span><span><i style="width:3px;height:14px;background:var(--red)"></i>Observed, p &lt; 0.05 before correction</span></div>
+  <figcaption id="cap2"><b>Figure 2.</b> Early warning tests.</figcaption>
+</figure>
+
+<style>
+.tbl{overflow-x:auto;margin:6px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th{text-align:left;font-weight:600;color:var(--sub);font-size:13px;padding:8px 14px 8px 0;border-bottom:1px solid var(--text)}
+td{padding:11px 14px 11px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td.v{white-space:nowrap;font-weight:600}
+.v.w{color:var(--blue)}.v.p{color:var(--sub)}.v.b{color:var(--red)}
+.v::before{display:inline-block;width:1.1em}
+.v.w::before{content:"✓"}.v.p::before{content:"~"}.v.b::before{content:"✗"}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--rule)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:600}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--sub);font-size:13px}}
+</style>
+<section class="wide" id="verdict">
+  <div class="col">
+    <h2>Where the biology helps, and where it breaks</h2>
+    <p>Each method below is routine in a bioinformatics or systems biology lab. The verdicts are my reading of the results above, and the reasons are what I think separates a cell from a market.</p>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Method</th><th>What it does in biology</th><th>What it did here</th><th>Verdict</th></tr></thead>
+    <tbody id="vt"></tbody>
+  </table></div>
+  <div class="col">
+    <h3>What transfers</h3>
+    <p>The methods that worked only need the data to be high-dimensional, noisy and dominated by one shared factor. Expression data and return data are both like that. In RNA-seq the shared factor is sequencing depth; in a market it is the market itself. Remove it and the structure underneath is real in both cases: the clustering found banks, housebuilders and defensives without ever being told what a sector is. Enrichment tests and false discovery rate control transfer for the same reason: they are statistics for many noisy measurements at once, and they do not care whether the measurements are genes or stocks.</p>
+    <h3>What does not</h3>
+    <p>The methods that struggled all assume something about the dynamics. A cell sits near a steady state, its regulatory wiring changes slowly, and an experiment can be repeated on fresh samples. A market has one history, rewires from month to month, and reacts to being studied: once a pattern is known, trading removes it. Critical slowing down needs a slowly drifting control parameter and a system near equilibrium. A crash triggered by a sudden shock, or tipped over by noise, gives no warning even in theory (Ditlevsen and Johnsen, 2010, make the same point for climate), and arbitrage strips out much of the autocorrelation the indicator relies on.</p>
+    <p>The statistics needed care too. DESeq2 and limma model counts and borrow strength across replicates; returns are heavy-tailed and there is only one sample of history. My z-test is a simple first pass, so the screen's ranking is more trustworthy than its exact p-values.</p>
+  </div>
+</section>
+
+<style>
+.mrow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:6px 22px;padding:12px 0;border-top:1px solid var(--rule);font-size:15px;align-items:baseline;font-family:"IBM Plex Sans",sans-serif}
+.mrow .who{color:var(--sub);font-size:14px}
+.mrow .st{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);font-size:14px}
+.mrow .small{color:var(--sub)}
+@media(max-width:700px){.mrow{grid-template-columns:1fr}.mrow .st{text-align:left}}
+</style>
+<section class="wide" id="modules">
+  <div class="col">
+    <h2>Table 1. The seven modules</h2>
+    <p>Average-linkage clustering of FTSE 100 stocks after removing the market mode. The clustering never saw sector labels; the last column is the fold enrichment and FDR-adjusted q-value of each module's most over-represented sector (hypergeometric test, 7 modules × 11 sectors). The module names are mine.</p>
+  </div>
+  <div id="mods"></div>
+</section>
+
+<style>
+ol.meth{margin:10px 0 0;padding-left:1.2em}
+ol.meth li{margin:0 0 12px}
+ol.meth b{font-weight:600}
+ul.next{padding-left:1.2em;margin:0}
+ul.next li{margin:0 0 10px}
+footer{color:var(--sub);font-size:15px;border-top:1px solid var(--rule);padding-block:28px 48px;font-family:"IBM Plex Sans",sans-serif}
+footer p{margin:0 0 6px}
+</style>
+<section class="col" id="methods">
+  <h2>Methods</h2>
+  <ol class="meth">
+    <li><b>Data.</b> Daily adjusted closes for 64 FTSE 100 constituents (January 2000 to May 2023) and 1,455 NASDAQ stocks (January 2018 to May 2023), from the open skfolio-datasets collection; S&amp;P 500 sector labels from datasets/s-and-p-500-companies. Log returns throughout.</li>
+    <li><b>Expression atlas.</b> Two expression measures per stock and week: 21-day realised volatility as a log2 fold change against the stock's own median ("stress"), and the log2 distance below its 52-week high ("repression"). Rows ordered by average-linkage clustering on correlation distance √(½(1−ρ)) of market-normalised returns, i.e. with the first common factor regressed out of each stock.</li>
+    <li><b>Modules and enrichment.</b> Number of modules chosen by the best silhouette score with every module at least 3 stocks (k = 7). Sector over-representation by hypergeometric test with Benjamini-Hochberg correction.</li>
+    <li><b>Co-expression network.</b> 126-day windows stepped monthly (278 frames). Nodes placed in 3D by classical MDS of correlation distance, aligned frame to frame by rotation-only Procrustes so the layout does not jump. Links: maximum spanning tree plus ρ &gt; 0.6. Readouts: mean pairwise ρ, absorption ratio (λ₁/N) and the modularity of the fixed 7-module partition.</li>
+    <li><b>Bistable model.</b> dx/dt = s + xⁿ/(Kⁿ+xⁿ) − δx with n = 4, K = 1, δ = 0.6: the autoactivating switch from the module, with x as the share of leveraged capital in distress and s as external stress. Bistable for 0.039 &lt; s &lt; 0.247. Waddington potential V = −∫f dx. Euler-Maruyama simulation with σ = 0.06 while s ramps past the fold and back.</li>
+    <li><b>Empirical landscape.</b> Potential analysis: U = −ln p(x) for x = log realised volatility of the equal-weighted index, by Gaussian KDE over a trailing 504-day window, stepped monthly. Valleys are minima with prominence above 0.6.</li>
+    <li><b>Early warning signals.</b> Log index detrended with a Gaussian kernel (σ = 25 days); rolling 250-day lag-1 autocorrelation and standard deviation of the residuals; rolling 126-day mean pairwise correlation. Trend measured by Kendall's τ over the 500 trading days ending a week before each event. Null: 200 multivariate phase-randomised surrogates per event (the same random phases for every stock), which keep each stock's spectrum and every cross-correlation but remove any slow build-up.</li>
+    <li><b>Differential screen.</b> An event study set up as a differential expression analysis. Each stock's beta to the equal-weighted NASDAQ index and residual volatility come from a calm baseline year; the log2 fold change is the cumulative abnormal return over the event; z = CAR / (σ√n); Benjamini-Hochberg FDR across all 1,455 stocks. Lanes are co-expression modules from 2019 residual correlations.</li>
+  </ol>
+  <h3>Limitations</h3>
+  <p>Both universes are today's index members, so companies that failed are missing, which flatters how stable calm periods look. Five events are too few to rule critical slowing down in or out in general. The bistable model is a sketch of a mechanism, not a model fitted to any market.</p>
+  <h3>What I would do next</h3>
+  <ul class="next">
+    <li>Borrow limma's empirical Bayes step: shrink each stock's variance estimate towards the cross-section, as limma does for genes, so a handful of noisy small caps stop dominating the screen.</li>
+    <li>Replace the normal z-test with a heavy-tailed null, either Student-t or a block bootstrap of each stock's own history.</li>
+    <li>Look for critical slowing down where the model says the slow variable lives, in leverage and funding data, rather than in the index price.</li>
+    <li>Rebuild the FTSE universe with delisted stocks to remove survivorship bias.</li>
+  </ul>
+</section>
+
+<footer><div class="col">
+  <p>Baron Ling, December 2026. Analysis in Python (NumPy, SciPy, scikit-learn, NetworkX); 3D figure in three.js.</p>
+  <p>Data: skfolio-datasets (FTSE 100 and NASDAQ daily prices); datasets/s-and-p-500-companies (sector labels). Not investment advice.</p>
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MODC = ['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef'];
+const NICK = ['Defensives','UK domestic cyclicals','Quality industrials','Media & telecom','Banks & insurers','Commodities & growth trusts','Aerospace & defence'];
+const SHORT = {gfc:'Lehman',euro:'Euro crisis',brexit:'Brexit',covid:'COVID',gilt:'Gilt crisis'};
+const dnum = s => Date.parse(s + 'T00:00:00Z') / 864e5;
+const fmtD = s => { const d = new Date(Date.parse(s + 'T00:00:00Z')); return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'}); };
+const pct = (v, d=0) => (v * 100).toFixed(d) + '%';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ------------------------------------------------------------------ data loading with progress
+async function getJSON(url, prog) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(url + ' ' + res.status);
+  const reader = res.body.getReader(); const chunks = []; let n = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); n += value.length; prog(value.length); }
+  const buf = new Uint8Array(n); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+let got = 0;
+const prog = k => { got += k; $('#load').textContent = `Loading market data · ${(got / 1e6).toFixed(1)} MB`; };
+
+Promise.all([getJSON('data/atlas.json', prog), getJSON('data/landscape.json', prog), getJSON('data/volcano.json', prog)])
+  .then(([A, L, V]) => { try { boot(A, L, V); } catch (e) { console.error(e && e.stack || e); const l = $('#load'); if (l) l.textContent = 'Could not start the 3D view: ' + e.message; } })
+  .catch(e => { $('#load').textContent = 'Could not load the data: ' + e.message; });
+
+function boot(A, L, V) {
+if (!window.THREE) throw new Error('three.js did not load');
+const S = A.tickers.length, W = A.weeks.length;
+const weekNum = A.weeks.map(dnum);
+const atWeek = d => { // fractional week index for a day number
+  let lo = 0, hi = W - 1; if (d <= weekNum[0]) return 0; if (d >= weekNum[hi]) return hi;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; (weekNum[m] <= d ? lo = m : hi = m); }
+  return lo + (d - weekNum[lo]) / (weekNum[hi] - weekNum[lo]);
+};
+const fracIn = (nums, d) => { // fractional index of day d in sorted array nums
+  if (d <= nums[0]) return 0; const h = nums.length - 1; if (d >= nums[h]) return h;
+  let lo = 0, hi = h; while (hi - lo > 1) { const m = (lo + hi) >> 1; (nums[m] <= d ? lo = m : hi = m); }
+  return lo + (d - nums[lo]) / (nums[hi] - nums[lo]);
+};
+const events = L.ews.events;
+let views = null;
+const state = {view: 'atlas', T: atWeek(dnum('2008-10-10')), playing: false, netFrame: 0};
+
+// ------------------------------------------------------------------ renderer, camera, controls
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 600);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxDistance = 220; controls.minDistance = 6;
+const labelsEl = $('#labels');
+const tip = $('#tip');
+
+function lights(scene) {
+  scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a1410, 0.75));
+  const d = new THREE.DirectionalLight(0xffffff, 0.9); d.position.set(-30, 60, 40); scene.add(d);
+  const d2 = new THREE.DirectionalLight(0x88aaff, 0.25); d2.position.set(40, 20, -40); scene.add(d2);
+}
+const col = h => new THREE.Color(h);
+// diverging ramp: blue <- dark grey -> red, brightening with magnitude
+const DN = [col('#2b3238'), col('#1d3f66'), col('#2a6fbf'), col('#6aa8ee')];
+const UP = [col('#2b3238'), col('#b8363c'), col('#eb6263'), col('#ffd2c8')];
+function divColor(v, scale, out) {
+  const t = clamp(Math.abs(v) / scale, 0, 1) * 3; const r = v < 0 ? DN : UP;
+  const i = Math.min(2, Math.floor(t)); out.copy(r[i]).lerp(r[i + 1], t - i); return out;
+}
+const SEQ = [col('#121c23'), col('#16405e'), col('#257de0'), col('#9dc8f7'), col('#f2f7fb')];
+function seqColor(t, out) { t = clamp(t, 0, 1) * 4; const i = Math.min(3, Math.floor(t)); return out.copy(SEQ[i]).lerp(SEQ[i + 1], t - i); }
+
+function label(text, cls) { const e = document.createElement('div'); e.className = 'lab ' + (cls || ''); e.textContent = text; labelsEl.appendChild(e); return e; }
+function glowTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const GLOW = glowTex();
+
+// ================================================================== VIEW 1: EXPRESSION ATLAS
+const atlas = (() => {
+  const scene = new THREE.Scene(); lights(scene); scene.fog = new THREE.Fog(0x0e1316, 120, 260);
+  const AW = 120, AD = 40, dz = AD / (S - 1);
+  const geo = new THREE.PlaneGeometry(AW, AD, W - 1, S - 1); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, n = pos.count;
+  const colors = new Float32Array(n * 3); geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.55, metalness: 0.08, side: THREE.DoubleSide});
+  const mesh = new THREE.Mesh(geo, mat); scene.add(mesh);
+  const modes = {
+    vol: {data: A.vol_lfc, div: 20, h: 1.6, cs: 2.6, name: 'Stress'},
+    dd: {data: A.drawdown, div: 20, h: -1.5, cs: 2.2, name: 'Repression'},
+  };
+  let mode = 'vol', from = null, to = null, t0 = 0;
+  const target = m => { const M = modes[m], out = new Float32Array(n);
+    for (let r = 0; r < S; r++) { const row = M.data[A.order[r]]; for (let c = 0; c < W; c++) out[r * W + c] = row[c] / M.div; } return out; };
+  const vals = {vol: target('vol'), dd: target('dd')};
+  const tmp = new THREE.Color();
+  function apply(h, hs, cs) {
+    for (let i = 0; i < n; i++) { pos.setY(i, h[i] * hs); divColor(h[i], cs, tmp); colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b; }
+    pos.needsUpdate = true; geo.attributes.color.needsUpdate = true; geo.computeVertexNormals();
+  }
+  apply(vals.vol, modes.vol.h, modes.vol.cs);
+  // dendrogram on the floor to the left, module strip
+  const ic = A.dendro.icoord, dc = A.dendro.dcoord; let dmax = 0; dc.forEach(a => a.forEach(v => dmax = Math.max(dmax, v)));
+  const x0 = -AW / 2 - 2.2, DS = 13 / dmax, segs = [];
+  const zOf = i => -AD / 2 + ((i - 5) / 10) * dz;
+  for (let k = 0; k < ic.length; k++) for (let j = 0; j < 3; j++) segs.push(x0 - dc[k][j] * DS, 0.02, zOf(ic[k][j]), x0 - dc[k][j + 1] * DS, 0.02, zOf(ic[k][j + 1]));
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3));
+  scene.add(new THREE.LineSegments(dg, new THREE.LineBasicMaterial({color: 0x7d8c96})));
+  for (let r = 0; r < S; r++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.25, dz * 0.92), new THREE.MeshBasicMaterial({color: MODC[A.module[A.order[r]]]}));
+    b.position.set(-AW / 2 - 1.0, 0.12, -AD / 2 + r * dz); scene.add(b);
+  }
+  // floor grid
+  const grid = new THREE.GridHelper(260, 52, 0x1d272e, 0x161e23); grid.position.y = -4.5; scene.add(grid);
+  // time cursor: translucent blade + bright cross-section line
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 12, AD + 3), new THREE.MeshBasicMaterial({color: 0xcfe3ff, transparent: true, opacity: 0.06, depthWrite: false}));
+  scene.add(blade);
+  const lineGeo = new THREE.BufferGeometry(); const lp = new Float32Array(S * 3); lineGeo.setAttribute('position', new THREE.BufferAttribute(lp, 3));
+  const xsec = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({color: 0xffffff})); scene.add(xsec);
+  const xOf = w => -AW / 2 + (w / (W - 1)) * AW;
+  // labels: years along the front, events above their ridge
+  const labs = [];
+  for (let y = 2000; y <= 2023; y += 2) { const w = atWeek(dnum(y + '-01-01')); labs.push({el: label(String(y), 'ax'), p: new THREE.Vector3(xOf(w), -1, AD / 2 + 2.5)}); }
+  for (const e of events) {
+    const w = Math.round(atWeek(dnum(e.date)) + 4); let mx = 0;
+    for (let r = 0; r < S; r++) mx = Math.max(mx, vals.vol[r * W + w]);
+    labs.push({el: label(SHORT[e.key], 'ev'), p: new THREE.Vector3(xOf(w), mx * modes.vol.h + 2, -AD / 2 - 1), ev: true});
+  }
+  labs.push({el: label('Dendrogram', 'ax'), p: new THREE.Vector3(x0 - 7, 0, AD / 2 + 2.5)});
+  let curW = -1;
+  function setTime(T) {
+    const w = Math.round(T); blade.position.set(xOf(T), 1.5, 0);
+    if (w === curW) return; curW = w;
+    const h = from ? null : vals[mode], hs = modes[mode].h;
+    for (let r = 0; r < S; r++) { lp[r * 3] = xOf(w); lp[r * 3 + 1] = (h ? h[r * W + w] : pos.getY(r * W + w) / hs) * hs + 0.08; lp[r * 3 + 2] = -AD / 2 + r * dz; }
+    lineGeo.attributes.position.needsUpdate = true;
+  }
+  function setMode(m) {
+    if (m === mode) return; from = vals[mode]; to = vals[m];
+    const hf = modes[mode].h, ht = modes[m].h, cf = modes[mode].cs, ctt = modes[m].cs; mode = m; t0 = performance.now();
+    const h = new Float32Array(n);
+    const step = () => {
+      const a = RM ? 1 : clamp((performance.now() - t0) / 700, 0, 1), e = a * a * (3 - 2 * a);
+      for (let i = 0; i < n; i++) h[i] = from[i] * (1 - e) * hf / ht + to[i] * e; // interpolate in height space
+      for (let i = 0; i < n; i++) { pos.setY(i, h[i] * ht); const v = from[i] * (1 - e) + to[i] * e; divColor(v, cf * (1 - e) + ctt * e, tmp); colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b; }
+      pos.needsUpdate = true; geo.attributes.color.needsUpdate = true; geo.computeVertexNormals();
+      if (a < 1) requestAnimationFrame(step); else { from = null; curW = -1; setTime(state.T); }
+    };
+    step(); panelUpdate();
+  }
+  function hover(hit) {
+    const f = hit.face; const i = [f.a, f.b, f.c].sort((p, q) => hit.point.distanceToSquared(new THREE.Vector3().fromBufferAttribute(pos, p)) - hit.point.distanceToSquared(new THREE.Vector3().fromBufferAttribute(pos, q)))[0];
+    const r = Math.floor(i / W), c = i % W, s = A.order[r];
+    const v = vals[mode][i];
+    const what = mode === 'vol' ? `volatility ${Math.pow(2, v).toFixed(2)}× its median (log2FC ${v >= 0 ? '+' : ''}${v.toFixed(2)})` : `${pct(1 - Math.pow(2, v))} below its 52-week high (log2 ${v.toFixed(2)})`;
+    return `<b>${esc(A.names[s])}</b> · ${esc(A.sectors[s])}<br><span class="chip" style="background:${MODC[A.module[s]]}"></span>${esc(NICK[A.module[s]])}<br>Week of ${fmtD(A.weeks[c])}<br>${what}`;
+  }
+  function panel() {
+    const w = Math.round(state.T), M = vals[mode];
+    const rows = []; let tot = 0; const modSum = new Array(7).fill(0), modN = new Array(7).fill(0);
+    for (let r = 0; r < S; r++) { const s = A.order[r], v = M[r * W + w]; rows.push([s, v]); tot += mode === 'vol' ? Math.pow(2, v) : 0; modSum[A.module[s]] += v; modN[A.module[s]]++; }
+    rows.sort((a, b) => mode === 'vol' ? b[1] - a[1] : a[1] - b[1]);
+    const act = modSum.filter((x, k) => x / modN[k] > 1).length;
+    const top = rows.slice(0, 5).map(([s, v]) => `<li><span><span class="chip" style="background:${MODC[A.module[s]]}"></span>${esc(A.names[s])}</span><span>${mode === 'vol' ? Math.pow(2, v).toFixed(1) + '×' : '−' + pct(1 - Math.pow(2, v))}</span></li>`).join('');
+    return `<h2>Expression atlas</h2>
+      <p>Each row is a stock (a gene), ordered by clustering, with the dendrogram and module colours on the left. Height and colour are expression. ${mode === 'vol' ? "In stress mode that is each stock's volatility as a log2 fold change against its own median, so a crisis rises as a ridge across every module at once." : 'In repression mode it is how far each stock sits below its 52-week high, on a log2 scale, drawn upwards so a sell-off rises as a blue ridge.'}</p>
+      <div class="seg" role="group" aria-label="Expression measure">${Object.entries(modes).map(([k, m]) => `<button data-mode="${k}" aria-pressed="${k === mode}">${m.name}</button>`).join('')}</div>
+      <dl class="ro"><dt>Week of</dt><dd>${fmtD(A.weeks[w])}</dd>
+      ${mode === 'vol' ? `<dt>Average stress across 64 stocks</dt><dd>${(tot / S).toFixed(2)}× median</dd><dt>Modules switched on (mean > 2× median)</dt><dd>${act} of 7</dd>` : `<dt>Median stock below its 52-week high</dt><dd>${pct(1 - Math.pow(2, rows[S >> 1][1]))}</dd>`}</dl>
+      <div class="small">Most ${mode === 'vol' ? 'upregulated' : 'repressed'} this week</div><ul class="lst">${top}</ul>`;
+  }
+  return {scene, mesh, labs, setTime, setMode, hover, panel, pick: [mesh], cam: {p: [-24, 72, 102], t: [4, -2, 0]}, timeline: 'market'};
+})();
+
+// ================================================================== VIEW 2: CO-EXPRESSION NETWORK
+const network = (() => {
+  const scene = new THREE.Scene(); lights(scene);
+  const F = A.net.frames, fNum = F.map(f => dnum(f.date)), K = 15;
+  const deg = F.map(f => { const d = new Array(S).fill(0); f.edges.forEach(([a, b]) => { d[a]++; d[b]++; }); return d; });
+  const group = new THREE.Group(); scene.add(group);
+  const sph = new THREE.SphereGeometry(0.32, 24, 16);
+  const nodes = [], glows = [];
+  for (let i = 0; i < S; i++) {
+    const m = new THREE.Mesh(sph, new THREE.MeshStandardMaterial({color: MODC[A.module[i]], emissive: MODC[A.module[i]], emissiveIntensity: 0.15, roughness: 0.5}));
+    m.userData.i = i; group.add(m); nodes.push(m);
+    const g = new THREE.Sprite(new THREE.SpriteMaterial({map: GLOW, color: MODC[A.module[i]], transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending}));
+    g.scale.set(2.2, 2.2, 1); glows.push(g);
+  }
+  const MAXE = 500; const ep = new Float32Array(MAXE * 6), ec = new Float32Array(MAXE * 6);
+  const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); eg.setAttribute('color', new THREE.BufferAttribute(ec, 3));
+  const lines = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false}));
+  group.add(lines);
+  const P = new Float32Array(S * 3); let curF = -1, edges = [];
+  const mc = [...MODC].map(h => col(h));
+  // node labels for a few anchors
+  const anchors = ['HSBA.L', 'BARC.L', 'ULVR.L', 'RIO.L', 'PSN.L', 'BA.L', 'VOD.L', 'AZN.L'].map(t => A.tickers.indexOf(t));
+  const labs = anchors.map(i => ({el: label(A.names[i], 'ax'), node: i, p: new THREE.Vector3()}));
+  function setTime(T) {
+    const fi = clamp(fracIn(fNum, weekNum[0] + (T / (W - 1)) * (weekNum[W - 1] - weekNum[0])), 0, F.length - 1);
+    const a = Math.floor(fi), b = Math.min(F.length - 1, a + 1), e = fi - a;
+    for (let i = 0; i < S; i++) for (let k = 0; k < 3; k++) P[i * 3 + k] = (F[a].pos[i][k] * (1 - e) + F[b].pos[i][k] * e) * K;
+    const di = Math.round(fi);
+    for (let i = 0; i < S; i++) {
+      nodes[i].position.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); glows[i].position.copy(nodes[i].position);
+      const s = 0.75 + 0.11 * Math.sqrt(deg[di][i]); nodes[i].scale.setScalar(s); glows[i].scale.setScalar(2.2 * s);
+    }
+    if (di !== curF) { curF = di; edges = F[di].edges; }
+    const n = Math.min(MAXE, edges.length);
+    for (let k = 0; k < n; k++) {
+      const [i, j, r] = edges[k]; const w = clamp((r / 100 - 0.25) / 0.6, 0.12, 1) * 0.7;
+      ep.set([P[i * 3], P[i * 3 + 1], P[i * 3 + 2], P[j * 3], P[j * 3 + 1], P[j * 3 + 2]], k * 6);
+      const ci = mc[A.module[i]], cj = mc[A.module[j]];
+      ec.set([ci.r * w, ci.g * w, ci.b * w, cj.r * w, cj.g * w, cj.b * w], k * 6);
+    }
+    eg.setDrawRange(0, n * 2); eg.attributes.position.needsUpdate = true; eg.attributes.color.needsUpdate = true;
+    for (const l of labs) l.p.copy(nodes[l.node].position).add(new THREE.Vector3(0, 0.7, 0));
+    state.netFrame = di;
+  }
+  function hover(hit) {
+    const i = hit.object.userData.i; const f = F[state.netFrame];
+    const strong = f.edges.filter(([a, b]) => a === i || b === i).sort((p, q) => q[2] - p[2]).slice(0, 3).map(([a, b, r]) => esc(A.names[a === i ? b : a]) + ` (ρ ${(r / 100).toFixed(2)})`).join(', ');
+    return `<b>${esc(A.names[i])}</b> · ${esc(A.sectors[i])}<br><span class="chip" style="background:${MODC[A.module[i]]}"></span>${esc(NICK[A.module[i]])}<br>${deg[state.netFrame][i]} links in the window to ${fmtD(f.date)}${strong ? '<br>Closest: ' + strong : ''}`;
+  }
+  function panel() {
+    const f = F[state.netFrame ?? 0];
+    const legend = NICK.map((nm, k) => `<li><span><span class="chip" style="background:${MODC[k]}"></span>${esc(nm)}</span><span>${A.modules[k].size}</span></li>`).join('');
+    return `<h2>Co-expression network</h2>
+      <p>Stocks sit closer together the more their returns move together over the trailing six months. Links are the strongest correlations (ρ above 0.6) plus the maximum spanning tree. In calm years the seven modules float apart; in a crisis they collapse into one dense ball.</p>
+      <dl class="ro"><dt>Window ending</dt><dd>${fmtD(f.date)}</dd><dt>Mean pairwise correlation</dt><dd>${f.mean_corr.toFixed(2)}</dd>
+      <dt>Variance in first eigenmode</dt><dd>${pct(f.absorption)}</dd><dt>Module integrity (modularity Q)</dt><dd>${f.modularity.toFixed(3)}</dd><dt>Links shown</dt><dd>${f.edges.length}</dd></dl>
+      <div class="small">Modules (stocks)</div><ul class="lst">${legend}</ul>`;
+  }
+  return {scene, labs, setTime, hover, panel, pick: nodes, cam: {p: [0, 4, 18], t: [0, 0, 0]}, timeline: 'market', spin: true};
+})();
+
+// ================================================================== VIEW 3: WADDINGTON LANDSCAPE
+const land = (() => {
+  const scene = new THREE.Scene(); lights(scene);
+  const LF = L.landscape.frames, G = L.landscape.grid, NG = G.length, NF = LF.length, fNum = LF.map(f => dnum(f.date));
+  const LW = 34, LD = 56, UMAX = 9; const HU = U => 4.6 * (1 - Math.exp(-U / 2.4));
+  const xOfG = g => -LW / 2 + ((g - G[0]) / (G[NG - 1] - G[0])) * LW;
+  // ---- market surface: x = volatility, z = time, y = potential
+  const mg = new THREE.PlaneGeometry(LW, LD, NG - 1, NF - 1); mg.rotateX(-Math.PI / 2);
+  const mp = mg.attributes.position, mcl = new Float32Array(mp.count * 3), tmp = new THREE.Color();
+  for (let f = 0; f < NF; f++) for (let g = 0; g < NG; g++) {
+    // plane rows run from far (row 0) to near; put earliest frame far, latest near
+    const i = f * NG + g, U = Math.min(LF[f].U[g], UMAX);
+    mp.setY(i, HU(U)); seqColor(Math.exp(-U * 0.9), tmp); mcl.set([tmp.r, tmp.g, tmp.b], i * 3);
+  }
+  mg.setAttribute('color', new THREE.BufferAttribute(mcl, 3)); mg.computeVertexNormals();
+  const mkt = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.6, metalness: 0.05, side: THREE.DoubleSide}));
+  const zOfF = f => -LD / 2 + (f / (NF - 1)) * LD;
+  const curGeo = new THREE.BufferGeometry(); const cp = new Float32Array(NG * 3); curGeo.setAttribute('position', new THREE.BufferAttribute(cp, 3));
+  const curLine = new THREE.Line(curGeo, new THREE.LineBasicMaterial({color: 0xffffff}));
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.75, 32, 20), new THREE.MeshStandardMaterial({color: 0xeb6263, emissive: 0xeb6263, emissiveIntensity: 0.2, roughness: 0.45}));
+  const bglow = new THREE.Sprite(new THREE.SpriteMaterial({map: GLOW, color: 0xeb6263, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending})); bglow.scale.set(5, 5, 1);
+  const mGroup = new THREE.Group(); mGroup.add(mkt, curLine, ball); scene.add(mGroup);
+  const sw = L.series.weeks.map(dnum), stressW = L.series.stress;
+  // ---- model surface: x = distress, z = stress s, y = potential (min-shifted per s)
+  const M = L.model, MX = M.x.length, MS = M.s.length, VW = 30, VD = 26, VH = 26;
+  const mxOf = x => -VW / 2 + (x / M.x[MX - 1]) * VW, msOf = s => VD / 2 - (s / M.s[MS - 1]) * VD;
+  const vmin = M.V.map(r => Math.min(...r));
+  const vg = new THREE.PlaneGeometry(VW, VD, MX - 1, MS - 1); vg.rotateX(-Math.PI / 2);
+  const vp = vg.attributes.position, vcl = new Float32Array(vp.count * 3);
+  let vtop = 0; for (let j = 0; j < MS; j++) for (let i = 0; i < MX; i++) vtop = Math.max(vtop, M.V[j][i] - vmin[j]);
+  const VY = (j, x) => { // potential height at s-index j (fractional) and x
+    const jf = clamp(j, 0, MS - 1), j0 = Math.floor(jf), j1 = Math.min(MS - 1, j0 + 1), e = jf - j0;
+    const xi = clamp(x / M.x[MX - 1] * (MX - 1), 0, MX - 1), i0 = Math.floor(xi), i1 = Math.min(MX - 1, i0 + 1), u = xi - i0;
+    const v = (jj) => (M.V[jj][i0] * (1 - u) + M.V[jj][i1] * u) - vmin[jj];
+    return Math.min(v(j0) * (1 - e) + v(j1) * e, vtop) * VH;
+  };
+  for (let j = 0; j < MS; j++) for (let i = 0; i < MX; i++) {
+    // plane row 0 is far (z = -VD/2) which we map to the highest s
+    const row = MS - 1 - j, k = row * MX + i, h = (M.V[j][i] - vmin[j]);
+    vp.setY(k, Math.min(h, vtop) * VH); seqColor(0.92 - 0.9 * Math.pow(h / vtop, 0.55), tmp); vcl.set([tmp.r, tmp.g, tmp.b], k * 3);
+  }
+  vg.setAttribute('color', new THREE.BufferAttribute(vcl, 3)); vg.computeVertexNormals();
+  const vmesh = new THREE.Mesh(vg, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.6, side: THREE.DoubleSide}));
+  // bifurcation branches drawn on the surface
+  const stab = [], unst = [];
+  M.branches.forEach((b, j) => b.forEach(([x, st]) => (st ? stab : unst).push(mxOf(x), VY(j, x) + 0.12, msOf(M.s[j]))));
+  const bp = (arr, c, sz) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); return new THREE.Points(g, new THREE.PointsMaterial({color: c, size: sz, sizeAttenuation: true})); };
+  const vGroup = new THREE.Group(); vGroup.add(vmesh, bp(stab, 0xffffff, 0.32), bp(unst, 0xeb6263, 0.22));
+  const sim = M.sim, NS = sim.x.length, sNum = M.s, sStep = sNum[1] - sNum[0];
+  const vball = ball.clone(), vglow = bglow.clone(); vGroup.add(vball);
+  const trailN = 260, tp = new Float32Array(trailN * 3), tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3));
+  vGroup.add(new THREE.Line(tg, new THREE.LineBasicMaterial({color: 0xffb3a8, transparent: true, opacity: 0.7})));
+  vGroup.visible = false; scene.add(vGroup);
+  const grid = new THREE.GridHelper(200, 40, 0x1d272e, 0x161e23); grid.position.y = -0.4; scene.add(grid);
+  // labels
+  const mlabs = [], vlabs = [];
+  L.landscape.vol_ticks.forEach((lv, k) => mlabs.push({el: label(['5%', '10%', '20%', '40%', '80%'][k] + ' vol', 'ax'), p: new THREE.Vector3(xOfG(lv), 0, LD / 2 + 2.5)}));
+  for (const e of events) { const f = fracIn(fNum, dnum(e.date)); if (f > 0 && f < NF - 1) mlabs.push({el: label(SHORT[e.key], 'ev'), p: new THREE.Vector3(LW / 2 + 1.5, 1.2, zOfF(f))}); }
+  [2004, 2010, 2016, 2022].forEach(y => mlabs.push({el: label(String(y), 'ax'), p: new THREE.Vector3(-LW / 2 - 3.5, 0, zOfF(fracIn(fNum, dnum(y + '-01-01'))))}));
+  vlabs.push({el: label('Calm valley', 'ax'), p: new THREE.Vector3(mxOf(0.1), VY(2, 0.1) + 1.2, msOf(0.01))});
+  vlabs.push({el: label('Crisis valley', 'ax'), p: new THREE.Vector3(mxOf(1.8), VY(MS - 3, 1.8) + 1.2, msOf(M.s[MS - 3]))});
+  vlabs.push({el: label('Tipping point s = ' + M.s_hi.toFixed(3), 'ev'), p: new THREE.Vector3(mxOf(0.75), VY(M.s_hi / sStep, 0.75) + 3, msOf(M.s_hi))});
+  vlabs.push({el: label('Stress s →', 'ax'), p: new THREE.Vector3(-VW / 2 - 3, 0, 0)});
+  vlabs.push({el: label('Distress x →', 'ax'), p: new THREE.Vector3(0, 0, VD / 2 + 2.5)});
+  vlabs.forEach(l => l.el.style.display = 'none');
+  let mode = 'market';
+  const st = {};
+  function setTime(T) {
+    if (mode === 'market') {
+      const d = weekNum[0] + (T / (W - 1)) * (weekNum[W - 1] - weekNum[0]);
+      const fi = fracIn(fNum, d), f0 = Math.floor(fi), f1 = Math.min(NF - 1, f0 + 1), e = fi - f0, z = zOfF(fi);
+      const U = g => HU(Math.min(LF[f0].U[g] * (1 - e) + LF[f1].U[g] * e, UMAX));
+      for (let g = 0; g < NG; g++) cp.set([xOfG(G[g]), U(g) + 0.06, z], g * 3);
+      curGeo.attributes.position.needsUpdate = true;
+      const wi = clamp(Math.round(fracIn(sw, d)), 0, sw.length - 1); const xv = stressW[wi] ?? G[0];
+      const gi = clamp((xv - G[0]) / (G[NG - 1] - G[0]) * (NG - 1), 0, NG - 1), g0 = Math.floor(gi), g1 = Math.min(NG - 1, g0 + 1);
+      const y = U(g0) * (1 - (gi - g0)) + U(g1) * (gi - g0);
+      ball.position.set(xOfG(xv), y + 0.75, z); bglow.position.copy(ball.position);
+      Object.assign(st, {frame: Math.round(fi), vol: Math.exp(xv), date: L.series.weeks[wi], before: d < fNum[0]});
+    } else {
+      const k = Math.round((T / (W - 1)) * (NS - 1)), x = sim.x[k], s = sim.s[k];
+      const put = (o, kk) => { const xx = sim.x[kk], ss = sim.s[kk]; o.set(mxOf(xx), VY(ss / sStep, xx) + 0.75, msOf(ss)); };
+      put(vball.position, k); vglow.position.copy(vball.position);
+      for (let q = 0; q < trailN; q++) { const kk = Math.max(0, k - (trailN - 1 - q) * 2); const v = new THREE.Vector3(); put(v, kk); v.y -= 0.6; tp.set([v.x, v.y, v.z], q * 3); }
+      tg.attributes.position.needsUpdate = true;
+      Object.assign(st, {k, x, s, up: k < NS / 2 ? true : false});
+    }
+  }
+  function setMode(m) {
+    mode = m; mGroup.visible = m === 'market'; vGroup.visible = m === 'model';
+    mlabs.forEach(l => { l.el.style.display = m === 'market' ? '' : 'none'; l.el.style.visibility = ''; }); vlabs.forEach(l => { l.el.style.display = m === 'model' ? '' : 'none'; l.el.style.visibility = ''; });
+    view.labs = m === 'market' ? mlabs : vlabs; view.cam = m === 'market' ? camM : camV; view.timeline = m === 'market' ? 'market' : 'model';
+    flyTo(view.cam); buildTimeline(); setTime(state.T); panelUpdate();
+  }
+  const camM = {p: [30, 34, 62], t: [0, 1, 2]}, camV = {p: [26, 26, 30], t: [0, 2, 0]};
+  function panel() {
+    const seg = `<div class="seg" role="group" aria-label="Landscape source"><button data-lmode="market" aria-pressed="${mode === 'market'}">Market data</button><button data-lmode="model" aria-pressed="${mode === 'model'}">Bistable model</button></div>`;
+    if (mode === 'market') {
+      const f = LF[st.frame ?? 0], wells = f.wells.map(i => pct(Math.exp(G[i]))).join(' and ');
+      return `<h2>Waddington landscape</h2>${seg}
+        <p>For each trailing two-year window the distribution of market volatility becomes a landscape, U = −ln p: valleys are states the market lives in. Time runs towards you. A second valley appears when the market has two regimes to choose between. The ball is the market's state in that week.</p>
+        <dl class="ro"><dt>Week of</dt><dd>${st.before ? 'before 2002 (no window yet)' : fmtD(st.date)}</dd><dt>Index volatility (annualised)</dt><dd>${pct(st.vol)}</dd>
+        <dt>Valleys in the window</dt><dd>${f.wells.length}</dd><dt>Valley floors at</dt><dd>${wells} vol</dd></dl>
+        <p class="small">Two-valley windows: ${LF.filter(x => x.wells.length > 1).length} of ${NF}, most of them in 2018 and spring 2020.</p>`;
+    }
+    const k = st.k ?? 0, s = st.s ?? 0, x = st.x ?? 0;
+    const th = M.theory.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a);
+    const regime = x > 1 ? 'Crisis' : 'Calm';
+    return `<h2>Waddington landscape</h2>${seg}
+      <p>Distress x feeds on itself through forced selling: a Hill function, exactly like an autoactivating gene. As external stress s rises, the calm valley gets shallower and vanishes at s = ${M.s_hi.toFixed(3)} (a saddle-node). The ball drops into the crisis valley and only climbs back out once s falls below ${M.s_lo.toFixed(3)}: hysteresis. White dots are stable states, red unstable.</p>
+      <dl class="ro"><dt>Stress s</dt><dd>${s.toFixed(3)} ${k < NS * 0.43 ? '↑' : k > NS * 0.57 ? '↓' : '→'}</dd><dt>Distress x</dt><dd>${x.toFixed(2)}</dd><dt>State</dt><dd style="color:${x > 1 ? 'var(--up)' : 'var(--ink)'}">${regime}</dd>
+      ${x <= 1 && s < M.s_hi ? `<dt>Recovery rate |λ| on calm branch</dt><dd>${Math.abs(th.lam).toFixed(3)}</dd><dt>Predicted lag-1 autocorrelation</dt><dd>${th.ac1.toFixed(3)}</dd>` : ''}</dl>
+      <p class="small">Critical slowing down: as the valley flattens, |λ| → 0 and autocorrelation → 1. In this simulation the rolling autocorrelation trends up before the tip with Kendall's τ = ${M.sim.tau_ac1.toFixed(2)}. The tests below ask whether real markets show the same sign.</p>`;
+  }
+  const view = {scene, labs: mlabs, setTime, setMode, panel, pick: [], cam: camM, timeline: 'market', get mode() { return mode; }, st};
+  return view;
+})();
+
+// ================================================================== VIEW 4: DIFFERENTIAL SCREEN (3D volcano)
+const screen = (() => {
+  const scene = new THREE.Scene(); lights(scene);
+  const N = V.tickers.length, NM = V.modules.length, CAP = 60;
+  const XS = 6.2, YS = 0.3, ZS = 2.3;
+  const laneOf = m => (m < 0 ? NM : m), zOf = m => (laneOf(m) - NM / 2) * ZS;
+  const geo = new THREE.SphereGeometry(0.17, 10, 8);
+  const mat = new THREE.MeshStandardMaterial({roughness: 0.4, metalness: 0.05});
+  const inst = new THREE.InstancedMesh(geo, mat, N); inst.frustumCulled = false; scene.add(inst);
+  const cUp = col('#eb6263'), cDn = col('#338ced'), cNs = col('#4a5862');
+  let ci = 0, from = null, t0 = 0; const cur = new Float32Array(N * 3), tgt = new Float32Array(N * 3);
+  const dummy = new THREE.Object3D();
+  function targets(k) { const c = V.contrasts[k]; for (let i = 0; i < N; i++) tgt.set([c.lfc[i] * XS, Math.min(c.nlp[i], CAP) * YS, zOf(V.module[i]) + ((i * 7919) % 100 / 100 - 0.5) * 1.1], i * 3); }
+  function colorize(k) { const c = V.contrasts[k]; for (let i = 0; i < N; i++) inst.setColorAt(i, c.q[i] < 0.05 ? (c.lfc[i] > 0 ? cUp : cDn) : cNs); inst.instanceColor.needsUpdate = true; }
+  function place(p) { for (let i = 0; i < N; i++) { dummy.position.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); const big = V.contrasts[ci].q[i] < 0.05 ? 1.25 : 0.85; dummy.scale.setScalar(big); dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix); } inst.instanceMatrix.needsUpdate = true; }
+  targets(0); cur.set(tgt); colorize(0); place(cur);
+  // axes: lfc = 0 wall, significance plane, floor lanes
+  const lanes = new THREE.Group(); scene.add(lanes);
+  for (let m = 0; m <= NM; m++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(30, ZS * 0.82), new THREE.MeshBasicMaterial({color: 0x182229, transparent: true, opacity: 0.85, side: THREE.DoubleSide})); b.rotation.x = -Math.PI / 2; b.position.set(0, -0.05, zOf(m === NM ? -1 : m)); lanes.add(b); }
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(NM * ZS + ZS * 2, CAP * YS), new THREE.MeshBasicMaterial({color: 0x9aa8b1, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false}));
+  wall.rotation.y = Math.PI / 2; wall.position.set(0, CAP * YS / 2, 0); scene.add(wall);
+  const sig = new THREE.Mesh(new THREE.PlaneGeometry(30, NM * ZS + ZS * 2), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false}));
+  sig.rotation.x = -Math.PI / 2; scene.add(sig);
+  const sigEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(30, NM * ZS + ZS * 2)), new THREE.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.35}));
+  sigEdge.rotation.x = -Math.PI / 2; scene.add(sigEdge);
+  function sigLevel(k) { const c = V.contrasts[k]; let lo = Infinity; for (let i = 0; i < N; i++) if (c.q[i] < 0.05) lo = Math.min(lo, c.nlp[i]); return isFinite(lo) ? lo : -Math.log10(0.05 / N); }
+  const labs = [];
+  const fixed = [{el: label('Down (relative to market)', 'ax'), p: new THREE.Vector3(-14, 0.3, zOf(-1) + ZS * 1.3)}, {el: label('Up', 'ax'), p: new THREE.Vector3(10, 0.3, zOf(-1) + ZS * 1.3)},
+    {el: label('FDR 5%', 'ax'), p: new THREE.Vector3(15.5, 0, 0)}, {el: label('↑ −log10 p (pinned at 60)', 'ax lane'), p: new THREE.Vector3(0, CAP * YS * 0.55, zOf(-1) + ZS * 1.4)}];
+  const laneLabs = V.modules.map((m, k) => ({el: label('N' + (k + 1), 'ax lane'), p: new THREE.Vector3(-16.5, 0, zOf(k))}));
+  const hitLabs = Array.from({length: 8}, () => ({el: label('', ''), p: new THREE.Vector3(), i: 0}));
+  labs.push(...fixed, ...laneLabs, ...hitLabs);
+  function setContrast(k) {
+    ci = k; from = cur.slice(); targets(k); colorize(k); t0 = performance.now();
+    const lv = sigLevel(k) * YS; sig.position.y = lv; sigEdge.position.y = lv; fixed[2].p.y = lv;
+    const c = V.contrasts[k]; const ord = [...Array(N).keys()].filter(i => c.q[i] < 0.05).sort((a, b) => c.nlp[b] - c.nlp[a]);
+    const ups = ord.filter(i => c.lfc[i] > 0).slice(0, 4), dns = ord.filter(i => c.lfc[i] < 0 && c.nlp[i] < CAP).slice(0, 4);
+    const pick = [...dns, ...ups];
+    hitLabs.forEach((h, q) => { const i = pick[q]; if (i === undefined) { h.el.style.display = 'none'; h.i = -1; return; } h.i = i; h.el.style.display = ''; h.el.textContent = V.tickers[i]; });
+    panelUpdate();
+  }
+  function tick() {
+    if (from) { const a = RM ? 1 : clamp((performance.now() - t0) / 900, 0, 1), e = a * a * (3 - 2 * a); for (let i = 0; i < N * 3; i++) cur[i] = from[i] + (tgt[i] - from[i]) * e; place(cur); if (a >= 1) from = null; }
+    hitLabs.forEach(h => { if (h.i >= 0) h.p.set(cur[h.i * 3], cur[h.i * 3 + 1] + 0.5, cur[h.i * 3 + 2]); });
+  }
+  const modName = k => { const m = V.modules[k]; return m.top_sector ? `${m.top_sector} (${Math.round(m.top_share * m.known)} of ${m.known} known)` : 'no S&P 500 members to name it'; };
+  function hover(hit) {
+    const i = hit.instanceId, c = V.contrasts[ci]; if (i == null) return null;
+    const ar = Math.pow(2, c.lfc[i]) - 1;
+    return `<b>${esc(V.tickers[i])}</b>${V.name[i] ? ' · ' + esc(V.name[i]) : ''}<br>${V.module[i] >= 0 ? 'Module N' + (V.module[i] + 1) : 'Unassigned'}${V.sector[i] ? ' · ' + esc(V.sector[i]) : ''}<br>Abnormal return ${ar >= 0 ? '+' : ''}${pct(ar, 1)} (log2FC ${c.lfc[i].toFixed(2)})<br>β ${c.beta[i].toFixed(2)} · q = ${c.q[i] < 1e-4 ? c.q[i].toExponential(1) : c.q[i].toFixed(3)}`;
+  }
+  function panel() {
+    const c = V.contrasts[ci];
+    const enr = c.enrichment.filter(e => e.q < 0.1).sort((a, b) => a.p - b.p).slice(0, 4)
+      .map(e => `<li><span>N${e.module + 1} ${e.dir === 'up' ? '<span style="color:var(--up)">up</span>' : '<span style="color:var(--down)">down</span>'} · ${esc(modName(e.module))}</span><span>${e.k}/${e.n} · q ${e.q < 1e-3 ? e.q.toExponential(0) : e.q.toFixed(3)}</span></li>`).join('') || '<li><span>No module enriched at q &lt; 0.1</span><span></span></li>';
+    return `<h2>Differential screen</h2>
+      <p>1,455 NASDAQ stocks treated like genes in an RNA-seq experiment. Each stock's move is normalised for its market exposure (the equivalent of library-size normalisation) and tested against its own calm-year variability, with FDR control. Lanes are co-expression modules; swing the camera to the front for the classic volcano.</p>
+      <div class="seg" role="group" aria-label="Contrast">${V.contrasts.map((x, k) => `<button data-con="${k}" aria-pressed="${k === ci}">${esc(x.name)}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="Camera"><button data-cam="front">Front view</button><button data-cam="lanes">Lane view</button></div>
+      <dl class="ro"><dt>Window</dt><dd>${fmtD(c.start)} to ${fmtD(c.end)}</dd><dt>Equal-weighted NASDAQ move</dt><dd>${pct(Math.pow(2, c.market_lfc) - 1)}</dd>
+      <dt><span class="chip" style="background:var(--up)"></span>Up vs market (FDR 5%)</dt><dd>${c.n_up}</dd><dt><span class="chip" style="background:var(--down)"></span>Down vs market</dt><dd>${c.n_down}</dd></dl>
+      <div class="small">Module enrichment of hits</div><ul class="lst">${enr}</ul>`;
+  }
+  setContrast(0);
+  return {scene, labs, setTime() {}, tick, hover, panel, setContrast, pick: [inst], cam: {p: [38, 26, 40], t: [0, 6, 0]}, front: {p: [0, 16, 40], t: [0, 5, 0]}, timeline: 'none'};
+})();
+
+// ================================================================== shared state, timeline, panel, loop
+views = {atlas, network, landscape: land, screen};
+const scrub = $('#scrub'), spark = $('#spark'), dateEl = $('#date');
+function buildTimeline() {
+  const v = views[state.view], tl = v.timeline;
+  $('#tl').style.display = tl === 'none' ? 'none' : '';
+  if (tl === 'none') return;
+  scrub.max = W - 1; scrub.value = Math.round(state.T);
+  const w = spark.clientWidth || 600, h = spark.clientHeight || 44;
+  let path = '', ticks = '';
+  if (tl === 'market') {
+    const F = A.net.frames, x = f => (fracIn(weekNum, dnum(F[f].date)) / (W - 1)) * w;
+    path = F.map((f, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)},${(h - 6 - (f.mean_corr / 0.6) * (h - 14)).toFixed(1)}`).join('');
+    const roomy = w > 520;
+    ticks = events.map(e => { const xx = (atWeek(dnum(e.date)) / (W - 1)) * w; return `<line x1="${xx}" x2="${xx}" y1="2" y2="${h}" stroke="#eb6263" stroke-opacity=".7"/>` + (roomy ? `<text x="${xx + 4}" y="12" fill="#9aa8b1" font-size="11">${SHORT[e.key]}</text>` : ''); }).join('');
+    if (roomy) ticks += `<text x="4" y="12" fill="#5f6d76" font-size="11">mean correlation between stocks</text>`;
+  } else {
+    const sx = L.model.sim.x, n = sx.length; path = sx.map((v, k) => `${k ? 'L' : 'M'}${((k / (n - 1)) * w).toFixed(1)},${(h - 6 - (v / 2.2) * (h - 14)).toFixed(1)}`).join('');
+    const tx = (L.model.sim.tip / (n - 1)) * w, bx = (L.model.sim.back / (n - 1)) * w;
+    ticks = `<line x1="${tx}" x2="${tx}" y1="2" y2="${h}" stroke="#eb6263"/><text x="${tx + 4}" y="12" fill="#9aa8b1" font-size="11">tips</text><line x1="${bx}" x2="${bx}" y1="2" y2="${h}" stroke="#338ced"/><text x="${bx + 4}" y="12" fill="#9aa8b1" font-size="11">recovers</text><text x="4" y="12" fill="#5f6d76" font-size="11">simulated distress x</text>`;
+  }
+  spark.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  spark.innerHTML = `<path d="${path}" fill="none" stroke="#84b9f3" stroke-width="1.5" stroke-opacity=".8"/>${ticks}<line id="cur" x1="0" x2="0" y1="0" y2="${h}" stroke="#fff" stroke-width="2"/>`;
+  updateCursor();
+}
+function updateCursor() {
+  const c = spark.querySelector('#cur'); if (!c) return; const w = spark.clientWidth || 600; const x = (state.T / (W - 1)) * w; c.setAttribute('x1', x); c.setAttribute('x2', x);
+  const v = views[state.view];
+  if (v.timeline === 'model') { const k = Math.round((state.T / (W - 1)) * (L.model.sim.x.length - 1)); dateEl.textContent = 't = ' + k; }
+  else dateEl.textContent = fmtD(A.weeks[Math.round(state.T)]);
+}
+let panelTimer = 0;
+function panelUpdate() { if (views) $('#panel').innerHTML = views[state.view].panel(); }
+function setT(T) {
+  state.T = clamp(T, 0, W - 1); scrub.value = Math.round(state.T);
+  for (const k of ['atlas', 'network', 'landscape']) if (k === state.view) views[k].setTime(state.T);
+  updateCursor();
+  const now = performance.now(); if (now - panelTimer > 120) { panelTimer = now; panelUpdate(); }
+}
+scrub.addEventListener('input', () => { stop(); setT(+scrub.value); panelUpdate(); });
+const play = $('#play');
+function stop() { state.playing = false; $('#playico').setAttribute('d', 'M4 2l10 6-10 6z'); play.setAttribute('aria-label', 'Play'); }
+play.addEventListener('click', () => {
+  if (state.playing) { stop(); return; }
+  if (state.T >= W - 1.5) setT(0);
+  state.playing = true; $('#playico').setAttribute('d', 'M3 2h4v12H3zM9 2h4v12H9z'); play.setAttribute('aria-label', 'Pause');
+});
+canvas.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { stop(); setT(state.T + (e.key === 'ArrowRight' ? 4 : -4)); panelUpdate(); e.preventDefault(); } });
+
+// camera flights
+let flight = null;
+function flyTo(c, instant) {
+  const p1 = new THREE.Vector3(...c.p), t1 = new THREE.Vector3(...c.t);
+  if (instant || RM) { camera.position.copy(p1); controls.target.copy(t1); controls.update(); flight = null; return; }
+  flight = {p0: camera.position.clone(), t0: controls.target.clone(), p1, t1, s: performance.now()};
+}
+function setView(v, instant) {
+  if (!views[v]) v = 'atlas';
+  state.view = v;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  labelsEl.querySelectorAll('.lab').forEach(e => e.style.visibility = 'hidden');
+  views[v].labs.forEach(l => l.el.style.visibility = '');
+  flyTo(views[v].cam, instant); buildTimeline(); views[v].setTime(state.T); panelUpdate();
+  controls.autoRotate = !!views[v].spin && !RM; controls.autoRotateSpeed = 0.5;
+  try { if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v); } catch (e) {}
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
+$('#tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const ks = Object.keys(views); let i = ks.indexOf(state.view);
+  i = (i + (e.key === 'ArrowRight' ? 1 : ks.length - 1)) % ks.length; setView(ks[i]); $('#t-' + ks[i]).focus();
+});
+addEventListener('hashchange', () => setView(location.hash.slice(1)));
+$('#panel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.mode) atlas.setMode(b.dataset.mode);
+  if (b.dataset.lmode) { land.setMode(b.dataset.lmode); setView('landscape'); }
+  if (b.dataset.con) screen.setContrast(+b.dataset.con);
+  if (b.dataset.cam) flyTo(b.dataset.cam === 'front' ? screen.front : screen.cam);
+});
+
+// hover
+const ray = new THREE.Raycaster(); const mouse = new THREE.Vector2(); let mpos = null;
+canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); mpos = {x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height}; });
+canvas.addEventListener('pointerleave', () => { mpos = null; tip.style.display = 'none'; });
+function doHover() {
+  const v = views[state.view]; if (!mpos || !v.pick.length || !v.hover) { tip.style.display = 'none'; return; }
+  mouse.set((mpos.x / mpos.w) * 2 - 1, -(mpos.y / mpos.h) * 2 + 1); ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(v.pick, false)[0];
+  const html = hit && v.hover(hit); if (!html) { tip.style.display = 'none'; return; }
+  tip.innerHTML = html; tip.style.display = 'block';
+  const st = $('#stage').getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+  let x = cr.left - st.left + mpos.x + 14, y = cr.top - st.top + mpos.y + 14;
+  if (x + 270 > st.width) x -= 290; tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+
+// label projection
+const pv = new THREE.Vector3();
+function placeLabels() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  for (const l of views[state.view].labs) {
+    pv.copy(l.p).project(camera);
+    const vis = pv.z < 1 && pv.x > -1.1 && pv.x < 1.1 && pv.y > -1.1 && pv.y < 1.1;
+    l.el.style.opacity = vis ? 1 : 0;
+    if (vis) l.el.style.transform = `translate(${((pv.x + 1) / 2 * w).toFixed(1)}px,${((1 - pv.y) / 2 * h).toFixed(1)}px) translate(-50%,-120%)`;
+  }
+}
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1 ? 58 : 40;
+  // keep the scene centred in the space left of the overlay panel on wide screens
+  const off = 0;
+  if (off) camera.setViewOffset(w + 2 * off, h, 2 * off, 0, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix(); buildTimeline();
+}
+const ro = new ResizeObserver(resize); ro.observe(canvas);
+
+let onScreen = true, last = performance.now(); let hoverTick = 0;
+const io = new IntersectionObserver(es => { onScreen = es[0].isIntersecting; }); io.observe($('#stage'));
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!onScreen || document.hidden) return;
+  if (state.playing) { const v = views[state.view]; const sp = v.timeline === 'model' ? 70 : 34; setT(state.T + dt * sp); if (state.T >= W - 1) stop(); }
+  if (flight) { const a = clamp((now - flight.s) / 1100, 0, 1), e = 1 - Math.pow(1 - a, 3); camera.position.lerpVectors(flight.p0, flight.p1, e); controls.target.lerpVectors(flight.t0, flight.t1, e); if (a >= 1) flight = null; }
+  controls.update();
+  views[state.view].tick?.();
+  if (++hoverTick % 3 === 0) doHover();
+  placeLabels();
+  renderer.render(views[state.view].scene, camera);
+}
+window.__mt = {setView, setT, state, atlas, land, screen, renderer, render: () => { controls.update(); views[state.view].tick?.(); placeLabels(); renderer.render(views[state.view].scene, camera); }, flyTo, camera, controls};
+resize();
+setView(location.hash.slice(1) || 'atlas', true);
+setT(state.T); panelUpdate();
+requestAnimationFrame(loop);
+$('#load')?.remove();
+renderStatic(A, L, V);
+}
+
+// ================================================================== static sections
+function renderStatic(A, L, V) {
+  const F = A.net.frames, mc = F.map(f => f.mean_corr), sorted = [...mc].sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
+  const iMax = mc.indexOf(Math.max(...mc));
+  const sigMods = A.modules.filter(m => m.top_q < 0.1).length;
+  const ev = L.ews.events, tests = ev.flatMap(e => Object.entries(e.stats).map(([k, s]) => ({e, k, p: s.p, tau: s.tau})));
+  const raw = tests.filter(t => t.p < 0.05).length;
+  const ps = tests.map(t => t.p), ord = ps.map((p, i) => i).sort((a, b) => ps[a] - ps[b]); let qmin = 1; const q = new Array(ps.length);
+  for (let r = ord.length - 1; r >= 0; r--) { qmin = Math.min(qmin, ps[ord[r]] * ps.length / (r + 1)); q[ord[r]] = qmin; }
+  const adj = q.filter(x => x < 0.05).length;
+  const Q = F.map(f => f.modularity), m1 = mc.reduce((a, b) => a + b) / mc.length, m2 = Q.reduce((a, b) => a + b) / Q.length;
+  let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < mc.length; i++) { sxy += (mc[i] - m1) * (Q[i] - m2); sxx += (mc[i] - m1) ** 2; syy += (Q[i] - m2) ** 2; }
+  const rr = sxy / Math.sqrt(sxx * syy);
+  const S = A.tickers.length;
+  document.getElementById('nweeks').textContent = A.weeks.length.toLocaleString('en-GB');
+  // the week of 10 October 2008 in the atlas
+  const wk = A.weeks.indexOf('2008-10-10');
+  const dd = A.drawdown.map((row, i) => [i, row[wk] / 20]).sort((a, b) => a[1] - b[1]);
+  const below = v => Math.round((1 - Math.pow(2, v)) * 100) + '%';
+  const tw = dd.find(([i]) => A.tickers[i] === 'TW.L'), bd = dd.find(([i]) => A.tickers[i] === 'BDEV.L');
+  const volOn = (() => { const s = new Array(7).fill(0), n = new Array(7).fill(0); A.vol_lfc.forEach((row, i) => { s[A.module[i]] += row[wk] / 20; n[A.module[i]]++; }); return s.filter((x, k) => x / n[k] > 1).length; })();
+  const crash = V.contrasts[0], rates = V.contrasts[2];
+  const fellRaw = crash.raw_lfc.filter(v => v < 0).length / crash.raw_lfc.length;
+  const upEnr = crash.enrichment.filter(e => e.dir === 'up').sort((a, b) => a.p - b.p)[0];
+  const upMod = V.modules[upEnr.module];
+  const nTwo = L.landscape.frames.filter(f => f.wells.length > 1).length;
+  const expFalse = Math.round(0.05 * V.tickers.length);
+  const qfmt = x => x < 1e-3 ? x.toExponential(0).replace('e-', ' × 10⁻').replace(/⁻(\d+)/, (m, d) => '⁻' + [...d].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('')) : x.toFixed(3);
+
+  document.getElementById('res').innerHTML = `
+  <h3><span class="pl">a</span>Crises look like a stress response</h3>
+  <p>Read as an expression matrix, a crisis is easy to spot: most rows switch on in the same weeks. In the week of 10 October 2008 the median FTSE stock was ${below(dd[S >> 1][1])} below its 52-week high, and the housebuilders were deepest: Taylor Wimpey ${below(tw[1])} down, Barratt ${below(bd[1])}. In the same week volatility was more than twice its usual level, on average, in ${volOn} of the 7 modules.</p>
+  <h3><span class="pl">b</span>The modules are real, and they collapse</h3>
+  <p>After removing the market mode, clustering split the FTSE into 7 modules, and ${sigMods} of them are significantly enriched for a single sector (FDR &lt; 0.1), even though the clustering never saw a sector label (Table 1). The structure does not hold under stress. Mean correlation between stocks peaked at <b>${Math.max(...mc).toFixed(2)}</b> in the six months to ${fmtD(F[iMax].date)}, against a median of ${med.toFixed(2)}, and the modularity of the seven modules falls as correlation rises (r = ${rr.toFixed(2)}). Diversifying across sectors buys much less in a crisis than calm years suggest.</p>
+  <h3><span class="pl">c</span>No early warning before these crises</h3>
+  <p>The bistable model behaves as theory says: as the calm valley flattens, recovery slows and autocorrelation climbs before the tip (Kendall's τ = ${L.model.sim.tau_ac1.toFixed(2)}). The market did not. Across ${ev.length} events and 3 indicators, ${raw} of ${tests.length} tests reached p &lt; 0.05, about what chance predicts, and ${adj === 0 ? 'none' : adj} survived correction (Figure 2). The crises with a plausible internal build-up (Lehman, the euro crisis, the gilt crisis) look no different from the outside shocks (Brexit, COVID). The data landscapes did grow a second valley, but only in ${nTwo} of ${L.landscape.frames.length} windows, mostly in 2018 and spring 2020.</p>
+  <h3><span class="pl">d</span>Normalisation decides what the screen can see</h3>
+  <p>In the COVID crash the equal-weighted NASDAQ fell ${Math.round((1 - Math.pow(2, crash.market_lfc)) * 100)}% and ${Math.round(fellRaw * 100)}% of stocks fell with it, so without normalisation nearly every stock is "downregulated" and the screen says nothing. After removing each stock's market exposure, <b>${crash.n_up + crash.n_down}</b> stocks moved significantly differently from the market: ${crash.n_up} up and ${crash.n_down} down. The module most enriched for upregulation, N${upEnr.module + 1}, has ${upEnr.k} of its ${upEnr.n} stocks up (q = ${qfmt(upEnr.q)}); of its members with a known sector, ${Math.round(upMod.top_share * upMod.known)} of ${upMod.known} are ${esc(upMod.top_sector).toLowerCase()}. The 2022 rate shock is the opposite case: ${rates.n_up + rates.n_down} stocks passed, because a slow, market-wide sell-off leaves little that is specific to any one stock.</p>`;
+
+  const gfcCap = `<b>Figure 2.</b> Early warning tests. Each row is an event and each column an indicator; the grey ticks are the trend (Kendall's τ over the ${L.ews.trend_days} trading days before the event) in ${L.ews.n_surrogates} phase-randomised surrogates, and the bar is the observed trend. A real warning would sit to the right of the grey band. ${raw} of ${tests.length} bars clear p &lt; 0.05 before correction; none after.`;
+  document.getElementById('cap2').innerHTML = gfcCap;
+
+  const rows = [
+    ['Normalisation and clustering', 'Remove sequencing depth and batch effects, then group genes that rise and fall together', `Removing the market mode let sector structure appear from prices alone: ${sigMods} of 7 modules enriched for one sector`, 'w', 'Works'],
+    ['Enrichment testing', 'Ask whether a gene cluster is over-represented in a pathway', 'Turned "this cluster looks like banks" into a tested claim with a q-value', 'w', 'Works'],
+    ['False discovery rate control', 'Test thousands of genes at once without drowning in false positives', `With 1,455 stocks, chance alone gives about ${expFalse} hits at p &lt; 0.05; FDR control keeps the screen honest`, 'w', 'Works'],
+    ['Differential expression', 'Compare conditions, with count models and biological replicates', 'Became an event study once the market was normalised out, but there is one history, no replicates, and heavy tails, so p-values in the tails are too small', 'p', 'Partly'],
+    ['Co-expression networks', 'Map regulatory wiring, which changes slowly', 'Described each window well and showed modules merging in crises, but market wiring changes month to month and the 0.6 link threshold is a choice', 'p', 'Partly'],
+    ['Waddington landscapes', 'Picture cell fates as valleys in a developmental landscape', 'A good picture of regimes, but volatility has no true potential, and a second valley partly reflects a window that straddles two regimes', 'p', 'Partly'],
+    ['Critical slowing down', 'Warn of a tipping point in slowly forced systems near equilibrium', `Clear in the model, absent before all ${ev.length} crises: ${adj} of ${tests.length} tests significant after correction`, 'b', 'Breaks'],
+  ];
+  document.getElementById('vt').innerHTML = rows.map(([m, b, h, c, v]) => `<tr><td>${m}</td><td data-l="In biology">${b}</td><td data-l="Here">${h}</td><td class="v ${c}">${v}</td></tr>`).join('');
+
+  const svg = document.getElementById('ewsplot');
+  const IND = [['ac1', 'Lag-1 autocorrelation'], ['sd', 'Standard deviation'], ['corr', 'Mean correlation']];
+  function draw() {
+    const w = svg.clientWidth || 900; const narrow = w < 640;
+    const cols = narrow ? 1 : 3, lw = narrow ? 0 : 175, colW = (w - lw) / cols, rowH = narrow ? 34 : 48, head = 26;
+    const h = head + (narrow ? ev.length * (3 * rowH + 28) : ev.length * rowH) + 26;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('height', h);
+    let s = '';
+    const X = (c, t) => lw + c * colW + 12 + ((t + 1) / 2) * (colW - 24);
+    if (!narrow) IND.forEach(([k, nm], c) => { s += `<text class="s" x="${lw + c * colW + 12}" y="15" font-size="13">${nm}</text>`; });
+    let y = head;
+    ev.forEach(e => {
+      if (narrow) { s += `<text class="t" x="0" y="${y + 18}" font-size="15" font-weight="600">${esc(e.name)}</text>`; y += 28; }
+      else s += `<text class="t" x="0" y="${y + rowH / 2 - 2}" font-size="15" font-weight="600">${esc(e.name)}</text><text class="s" x="0" y="${y + rowH / 2 + 15}" font-size="12">${fmtD(e.date)}</text>`;
+      IND.forEach(([k, nm], c) => {
+        const st = e.stats[k], mid = y + rowH / 2, x0 = 150;
+        const XX = t => narrow ? x0 + ((t + 1) / 2) * (w - x0 - 50) : X(c, t);
+        if (narrow) s += `<text class="s" x="0" y="${mid + 4}" font-size="12">${nm}</text>`;
+        s += `<line class="g" x1="${XX(-1)}" x2="${XX(1)}" y1="${mid}" y2="${mid}"/><line class="g" x1="${XX(0)}" x2="${XX(0)}" y1="${mid - 12}" y2="${mid + 12}"/>`;
+        st.null.forEach(t => s += `<line class="n" x1="${XX(t).toFixed(1)}" x2="${XX(t).toFixed(1)}" y1="${mid - 7}" y2="${mid + 7}" stroke-opacity=".6"/>`);
+        const hit = st.p < 0.05, xo = XX(st.tau), right = st.tau > 0.5;
+        s += `<line class="${hit ? 'h' : 'o'}" x1="${xo}" x2="${xo}" y1="${mid - 13}" y2="${mid + 13}" stroke-width="3"><title>${esc(e.name)}, ${nm}: τ ${st.tau.toFixed(2)}, p ${st.p.toFixed(3)}</title></line>`;
+        s += `<text class="${hit ? 'ht' : 'f'}" x="${right ? xo - 6 : xo + 6}" y="${mid - 14}" font-size="12" text-anchor="${right ? 'end' : 'start'}">p ${st.p.toFixed(2)}</text>`;
+        if (narrow) y += rowH;
+      });
+      if (!narrow) y += rowH;
+    });
+    const axY = y + 16;
+    (narrow ? [0] : [0, 1, 2]).forEach(c => [-1, 0, 1].forEach(t => { const xx = narrow ? 150 + ((t + 1) / 2) * (w - 200) : X(c, t); s += `<text class="s" x="${xx}" y="${axY}" font-size="12" text-anchor="${t < 0 ? 'start' : t > 0 ? 'end' : 'middle'}">τ = ${t}</text>`; }));
+    svg.innerHTML = s;
+  }
+  const ro2 = new ResizeObserver(draw); ro2.observe(svg);
+
+  document.getElementById('mods').innerHTML = A.modules.map((m, k) => `<div class="mrow"><div><span class="chip" style="background:${MODC[k]}"></span><b style="font-weight:600">${esc(NICK[k])}</b><div class="small">M${k + 1} · ${m.size} stocks · ${esc(m.top_sector)}</div></div>
+    <div class="who">${m.members.map(t => esc(A.names[A.tickers.indexOf(t)])).join(', ')}</div>
+    <div class="st">${m.top_fold.toFixed(1)}× · q ${m.top_q < 1e-3 ? m.top_q.toExponential(0) : m.top_q.toFixed(3)}</div></div>`).join('');
+}
+}
+</script>
+</body>
+</html>
